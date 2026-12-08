@@ -186,9 +186,11 @@ def insert_user(user):
     try:
         db.session.add(user)
         db.session.commit()
+        return True
     except SQLAlchemyError as e:
         db.session.rollback()
         logger.warning("insert_user errorMsg= {} ".format(e))
+        return False
 
 
 def query_user_by_openid(openId, myapp):
@@ -323,9 +325,11 @@ def add_waste_to_room(roomWasteBook):
     try:
         db.session.add(roomWasteBook)
         db.session.commit()
+        return True
     except SQLAlchemyError as e:
         db.session.rollback()
         logger.warning("add_waste_to_room errorMsg= {} ".format(e))
+        return False
 
 
 # 批量添加
@@ -333,9 +337,11 @@ def add_all_wastes_to_room(roomWasteList):
     try:
         db.session.add_all(roomWasteList)
         db.session.commit()
+        return True
     except SQLAlchemyError as e:
         db.session.rollback()
         logger.warning("add_all_wastes_to_room errorMsg= {} ".format(e))
+        return False
 
 
 # 根据最后记录ID返回最新流水
@@ -411,6 +417,8 @@ def query_history_rooms_by_uid(userId):
 def delete_history_room_by_uid_roomid(userId, roomId):
     try:
         roomMemberInfo = RoomMemberInfo.query.filter(RoomMemberInfo.user_id == userId, RoomMemberInfo.room_id == roomId).first()
+        if roomMemberInfo is None:
+            return False
         roomMemberInfo.user_delete = 1
         db.session.commit()
         return True

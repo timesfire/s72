@@ -544,7 +544,8 @@ def login():
             if user is None:
                 user = User(wx_unionid=jsonData.get('unionid'), wx_openid=openId, wx_session_key=jsonData.get('session_key'), latest_room_id=0,
                             myapp=myapp, time=datetime.datetime.now())
-                insert_user(user)
+                if not insert_user(user):
+                    return make_err_response("用户创建失败")
                 isNewUser = 1  # 新用户
             return make_succ_response({"id": user.id, "nickname": user.nickname, "avatar_url": user.avatar_url, "isNewUser": isNewUser})
         else:
@@ -673,7 +674,8 @@ def outlayScore():
                                         time=datetime.datetime.now()))
     if len(wastes) == 0: # 没有数据，兼容异常情况
         return make_err_response("未输入有效支付分")
-    dao.add_all_wastes_to_room(wastes)
+    if not dao.add_all_wastes_to_room(wastes):
+        return make_err_response("支付分保存失败")
     # 返回最新的房间流水，由前端进行计算
     wastes = getRoomNewRecords(roomId, latestWasteId)
     notifyRoomChange(roomId, outlayUserId, wastes[len(wastes) - 1]['id'])
@@ -706,7 +708,8 @@ def outlayTeaScore():
         if is_float(score):  # 兼容前端未做的校验
             rwb = RoomWasteBook(room_id=roomId, outlay_user_id=outlayUserId, receive_user_id=-100, score=score,
                                 type=1, time=datetime.datetime.now())
-            dao.add_waste_to_room(rwb)
+            if not dao.add_waste_to_room(rwb):
+                return make_err_response("支付分保存失败")
             wastes = getRoomNewRecords(roomId, latestWasteId)
             notifyRoomChange(roomId, outlayUserId, wastes[len(wastes) - 1]['id'])
             return make_succ_response({"roomId": roomId, "bizCode": bizCode,"curTeaFeeAmount":curTeaFeeAmount, "wasteList": wastes})
@@ -876,7 +879,8 @@ def individualSettle():
         return make_err_response("不需要结算")
 
     roomWasteBook = RoomWasteBook(room_id=roomId, user_id=userId, type=4, settle_info=json.dumps(settleMsg), time=datetime.datetime.now())
-    dao.add_waste_to_room(roomWasteBook)
+    if not dao.add_waste_to_room(roomWasteBook):
+        return make_err_response("结算记录保存失败")
 
     # 因为有插入操作，第二次查询最新流水
     wastes = getRoomNewRecords(roomId, latestWasteId)
@@ -946,7 +950,8 @@ def teaFeeSet():
     if bizCode == 0:
         waste = RoomWasteBook(room_id=roomId, user_id=userId, tea_ratio=teaRatio, tea_limit=teaLimit,
                               type=6, time=datetime.datetime.now())
-        dao.add_waste_to_room(waste)
+        if not dao.add_waste_to_room(waste):
+            return make_err_response("茶水设置保存失败")
         # 返回最新的房间流水，由前端进行计算
         wastes = getRoomNewRecords(roomId, latestWasteId)
         notifyRoomChange(roomId, userId, wastes[len(wastes) - 1]['id'])
@@ -963,7 +968,8 @@ def addTeaFee():
     latestWasteId = params['latestWasteId']
     logInfo(f"addTeaFee:{params}")
     waste = RoomWasteBook(room_id=roomId, user_id=userId,type=7, time=datetime.datetime.now())
-    dao.add_waste_to_room(waste)
+    if not dao.add_waste_to_room(waste):
+        return make_err_response("添加茶水失败")
     wastes = getRoomNewRecords(roomId, latestWasteId)
     notifyRoomChange(roomId, userId, wastes[len(wastes) - 1]['id'])
     return make_succ_response({"roomId": roomId,"wasteList": wastes})
